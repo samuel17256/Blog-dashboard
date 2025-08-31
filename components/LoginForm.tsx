@@ -2,6 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useAuth } from "../context/AuthContext";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 interface LoginData {
   email: string;
@@ -13,16 +16,22 @@ export default function LoginForm() {
     email: "",
     password: "",
   });
+  const { login } = useAuth();
+  const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Login Submitted:", formData);
-    // TODO: Call your API endpoint for login here
+    try {
+      await login(formData.email, formData.password);
+      router.push("/"); 
+    } catch (error: any) {
+      toast.error(error.message);
+    }
   };
 
   return (

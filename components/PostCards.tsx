@@ -1,29 +1,28 @@
-import Image from "next/image";
+import Link from "next/link";
 
-interface Post {
-  id: number;
-  title: string;
-  content: string;
-  featured_image_url_full: string | null;
+interface PostCardProps {
+  post: {
+    id: number;
+    title: string;
+    content: string;
+    featured_image_url_full: string | null;
+  };
 }
 
-export default function PostCard({ post }: { post: Post }) {
-     const imageSrc = post.featured_image_url_full;
-     console.log("Image URL:", imageSrc);
+export default function PostCard({ post }: PostCardProps) {
   return (
-    <div className="p-4 border rounded-2xl shadow-md bg-white cursor-pointer hover:shadow-lg transition">
-      <div className="relative w-full h-48 rounded-xl overflow-hidden">
-        <Image
-          src={imageSrc || "/placeholder.jpg"}
+    <Link href={`/posts/${post.id}`} className="block bg-white shadow rounded-lg overflow-hidden hover:shadow-lg transition">
+      {post.featured_image_url_full && (
+        <img
+          src={post.featured_image_url_full}
           alt={post.title}
-          fill
-          className="object-cover"
+          className="w-full h-40 object-cover"
         />
+      )}
+      <div className="p-4">
+        <h3 className="font-bold text-lg">{post.title}</h3>
+        <p className="text-gray-600 mt-2">{post.content.slice(0, 80)}...</p>
       </div>
-      <h2 className="text-lg font-bold mt-3">{post.title}</h2>
-      <p className="text-gray-600 text-sm mt-1 line-clamp-3">
-        {post.content}
-      </p>
-    </div>
+    </Link>
   );
 }

@@ -1,35 +1,67 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import React, { useEffect, useState } from "react";
+import PostCard from "@/components/PostCards";
+import { useAuth } from "@/context/AuthContext";
 
 interface Post {
   id: number;
   title: string;
   content: string;
-  feature_image: string | null;
-  status: string; // e.g., 'draft' or 'published'
+  featured_image_url_full: string | null;
+  user_id: string; 
+  user: {
+    id: string;
+    name: string;
+  };
 }
 
-export default function ManageBlog() {
+const ManageBlogPage = () => {
+  const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("https://test.blockfuselabs.com/api/posts")
-      .then((res) => res.json())
-      .then((data) => {
-        setPosts(data.data || data);
+    const fetchPosts = async () => {
+      if (!user) return;
+
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch("https://test.blockfuselabs.com/api/posts", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to fetch posts");
+
+        const myPosts = (data.data || data).filter(
+          (post: Post) => post.user.name === user.name
+        );
+        setPosts(myPosts);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
         setLoading(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoading(false);
-      });
-  }, []);
+      }
+    };
+
+    fetchPosts();
+  }, [user]);
+
+  if (!user)
+    return (
+      <p className="text-red-500">
+        You must be logged in to manage your blog posts.
+      </p>
+    );
+
+  if (loading) return <p>Loading posts...</p>;
+  if (error) return <p className="text-red-500">Error: {error}</p>;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div>
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Manage Blog</h2>
         <Link
@@ -40,50 +72,17 @@ export default function ManageBlog() {
         </Link>
       </div>
 
-      {loading ? (
-        <p>Loading posts...</p>
-      ) : posts.length === 0 ? (
-        <p>No posts yet. Click "New Post" to get started.</p>
+      {posts.length === 0 ? (
+        <p className="mt-4">You haven't created any posts yet.</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid py-4 gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
-            <div key={post.id} className="bg-white p-4 rounded-2xl shadow">
-              {post.feature_image && (
-                <img
-                  src={post.feature_image}
-                  alt={post.title}
-                  className="w-full h-40 object-cover rounded-lg mb-2"
-                />
-              )}
-              <h3 className="text-lg font-semibold mb-1">{post.title}</h3>
-              <p className="text-gray-600 mb-2">
-                {post.content.slice(0, 80)}...
-              </p>
-              <p className="text-sm text-gray-500 mb-2">Status: {post.status}</p>
-              <div className="flex gap-2">
-                <Link
-                  href={`/edit-post/${post.id}`}
-                  className="text-blue-600 hover:underline text-sm"
-                >
-                  Edit
-                </Link>
-                <button
-                  className="text-red-600 hover:underline text-sm"
-                  onClick={() => {
-                    if (confirm("Are you sure you want to delete this post?")) {
-                      fetch(`https://test.blockfuselabs.com/api/posts/${post.id}`, {
-                        method: "DELETE",
-                      }).then(() => setPosts(posts.filter(p => p.id !== post.id)));
-                    }
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
+            <PostCard key={post.id} post={post} />
           ))}
         </div>
       )}
     </div>
   );
-}
+};
+
+export default ManageBlogPage;
